@@ -40,7 +40,7 @@ RUN echo "deb [trusted=yes] https://developer.download.nvidia.com/compute/cuda/r
     for d in /tmp/*.deb; do dpkg -x "$d" /tmp/debx; done && \
     find /tmp/debx \( -name "libcudart.so.13*" -o -name "libcublas.so.13*" -o -name "libcublasLt.so.13*" \) \
       -exec cp -L {} /opt/strata/components/engine/strata-engine/ \; && \
-    ls /opt/strata/components/engine/strata-engine/
+    rm -rf /tmp/debx /tmp/*.deb && ls /opt/strata/components/engine/strata-engine/
 
 # Model weights, sha256-pinned against the upstream HF LFS object (Apache-2.0).
 RUN mkdir -p /models && \

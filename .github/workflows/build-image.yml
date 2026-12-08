@@ -24,7 +24,7 @@ jobs:
           provenance: false
       - name: Smoke test paths and wiring (no GPU on the runner)
         run: |
-          docker run --rm -e ENGINE_LAB_API_KEY=test-key-12345678 ghcr.io/gabelul/engine-lab:v4 bash -c 'set -e
+          docker run --rm --entrypoint /bin/bash -e ENGINE_LAB_API_KEY=test-key-12345678 ghcr.io/gabelul/engine-lab:v4 -c 'set -e
             /opt/strata/terminal/bin/strata --version
             test -x /opt/strata/components/engine/strata-engine/strata-poly
             test -s /opt/strata/components/engine/strata-engine/engine-component.json
@@ -36,8 +36,7 @@ jobs:
             echo SMOKE-OK'
       - name: Key guard works (fails without env, passes with it)
         run: |
-          if docker run --rm ghcr.io/gabelul/engine-lab:v4 bash -c 'set -u; : "${ENGINE_LAB_API_KEY:?missing}"' 2>/dev/null; then
+          if docker run --rm --entrypoint /bin/bash ghcr.io/gabelul/engine-lab:v4 -c 'set -u; : "${ENGINE_LAB_API_KEY:?missing}"' 2>/dev/null; then
             echo "GUARD BROKEN: ran without a key"; exit 1
           fi
-          docker run --rm -e ENGINE_LAB_API_KEY=test-key-12345678 ghcr.io/gabelul/engine-lab:v4 \
-            bash -c 'set -u; : "${ENGINE_LAB_API_KEY:?missing}" && echo GUARD-OK'
+          docker run --rm --entrypoint /bin/bash -e ENGINE_LAB_API_KEY=test-key-12345678 ghcr.io/gabelul/engine-lab:v4 -c 'set -u; : "${ENGINE_LAB_API_KEY:?missing}" && echo GUARD-OK'
