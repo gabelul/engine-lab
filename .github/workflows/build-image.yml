@@ -24,7 +24,7 @@ jobs:
           provenance: false
       - name: Smoke test paths and wiring (no GPU on the runner)
         run: |
-          docker run --rm ghcr.io/gabelul/engine-lab:v4 bash -c 'set -e
+          docker run --rm -e ENGINE_LAB_API_KEY=test-key-12345678 ghcr.io/gabelul/engine-lab:v4 bash -c 'set -e
             /opt/strata/terminal/bin/strata --version
             test -x /opt/strata/components/engine/strata-engine/strata-poly
             test -s /opt/strata/components/engine/strata-engine/engine-component.json
