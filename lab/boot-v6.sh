@@ -11,8 +11,8 @@ echo "=== v6 boot $(date -u '+%H:%M:%S')"
 nvidia-smi 2>&1 | head -12
 echo "---RAM---"; free -m | head -2
 echo "---DISK---"; df -m / /data /tmp; echo ---FS-STAT---; stat -f /data; echo ---WRITE-TEST---; dd if=/dev/zero of=/data/wtest bs=1M count=200 2>&1 | tail -1; rm -f /data/wtest| head -4
-URL=https://hf-mirror.com/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-Q3_K_M.gguf
-SIZE=16600710112
+URL=https://hf-mirror.com/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf
+SIZE=12290628576
 N=16
 CH=$(( (SIZE+N-1)/N ))
 cd /data/gguf
@@ -35,8 +35,8 @@ MON=$!
 wait $pids
 kill $MON 2>/dev/null
 echo "-- chunks complete $(date -u '+%H:%M:%S'), assembling"
-cat p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 > Qwen3.6-35B-A3B-UD-Q3_K_M.gguf
-echo "1b715841683f960bd9a49f008181bd910ee169b78d4cf465b6fde7f4d929ff99  Qwen3.6-35B-A3B-UD-Q3_K_M.gguf" | sha256sum -c - || { echo "FAILED sha256"; tail -f /dev/null; }
+cat p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 > Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf
+echo "96b9c0af5c77a4ecaabe3983175112b5ece763261c1ece12b2494b692a70dad7  Qwen3.6-35B-A3B-UD-Q2_K_XL.gguf" | sha256sum -c - || { echo "FAILED sha256"; tail -f /dev/null; }
 echo "-- verify ok $(date -u '+%H:%M:%S'), handover"
 pkill -f status.py 2>/dev/null || true
 sleep 1
