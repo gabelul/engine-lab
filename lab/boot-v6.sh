@@ -1,42 +1,37 @@
 #!/bin/bash
-# v6: thin image + 16-way chunked GGUF download with per-chunk resume.
-# Salad nodes die on a ~39min cadence, so the download must be fast and
-# its progress must be visible in /data/lab.log the whole time.
+# v7 boot: single-stream resume download straight to the final file.
+# Salad home nodes cap per-instance DISK WRITES (~17GB observed): chunked
+# download + assembly doubles the bytes and dies at ~99%. One sequential
+# write pass fits the budget; mirror first, upstream fallback.
 set -u
 : "${ENGINE_LAB_API_KEY:?ENGINE_LAB_API_KEY env missing — refusing to serve unauthenticated}"
-mkdir -p /data/gguf /data/logs
+mkdir -p /data/gguf
 python3 /lab/status.py >>/data/sidecar.log 2>&1 &
+GGUF=/data/gguf/Qwen3.6-35B-A3B-UD-IQ1_M.gguf
+SHA=0dc2488c89d916c5599f7c03a286cd8f37a6a75a02bc13caf41c6bac26d70c9e
 {
-echo "=== v6 boot $(date -u '+%H:%M:%S')"
+echo "=== v7 boot $(date -u '+%H:%M:%S')"
 nvidia-smi 2>&1 | head -12
-echo "---RAM---"; free -m | head -2
-echo "---DISK---"; df -m / /data /tmp; echo ---FS-STAT---; stat -f /data; echo ---WRITE-TEST---; dd if=/dev/zero of=/data/wtest bs=1M count=200 2>&1 | tail -1; rm -f /data/wtest| head -4
-URL=https://hf-mirror.com/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-IQ1_M.gguf
-SIZE=10047749088
-N=16
-CH=$(( (SIZE+N-1)/N ))
-cd /data/gguf
-pids=""
-i=0
-while [ $i -lt $N ]; do
-  S=$((i*CH)); E=$((S+CH-1)); [ $E -ge $SIZE ] && E=$((SIZE-1))
-  (
-    while :; do
-      SZ=0; [ -f p$i ] && SZ=$(stat -c%s p$i)
-      T=$((E-S+1)); [ $SZ -ge $T ] && break
-      curl -sfL -r $((S+SZ))-$E -o - --connect-timeout 20 --speed-limit 10240 --speed-time 60 "$URL" >> p$i || sleep 3
-    done
-  ) &
-  pids="$pids $!"
-  i=$((i+1))
-done
-( while :; do T=0; for f in p*; do [ -f "$f" ] && T=$((T+$(stat -c%s $f))); done; echo "-- progress $((T/1048576))MiB/$((SIZE/1048576))MiB $(date -u '+%H:%M:%S')"; sleep 30; done ) &
+echo "---DISK---"; df -m /data | tail -1
+echo "== step2 model download (single stream, resume)"
+( while :; do
+    SZ=0; [ -f "$GGUF" ] && SZ=$(stat -c%s "$GGUF")
+    echo "-- have $((SZ/1048576))MiB $(date -u '+%H:%M:%S')"
+    sleep 60
+  done ) &
 MON=$!
-wait $pids
+for EP in https://hf-mirror.com https://huggingface.co; do
+  echo "-- trying $EP $(date -u '+%H:%M:%S')"
+  curl -fL -C - --retry 10 --retry-delay 4 --retry-all-errors --connect-timeout 20 \
+    --speed-limit 10240 --speed-time 90 \
+    -o "$GGUF" "$EP/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-IQ1_M.gguf" \
+    2>&1 | tail -1
+  echo "$SHA  $GGUF" | sha256sum -c - >/dev/null 2>&1 && break
+done
 kill $MON 2>/dev/null
-echo "-- chunks complete $(date -u '+%H:%M:%S'), assembling"
-cat p0 p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12 p13 p14 p15 > Qwen3.6-35B-A3B-UD-IQ1_M.gguf
-echo "0dc2488c89d916c5599f7c03a286cd8f37a6a75a02bc13caf41c6bac26d70c9e  Qwen3.6-35B-A3B-UD-IQ1_M.gguf" | sha256sum -c - || { echo "FAILED sha256"; tail -f /dev/null; }
+echo "== step3 verify"
+echo "$SHA  $GGUF" | sha256sum -c - || { echo "FAILED sha256"; tail -f /dev/null; }
+ls -la /data/gguf/
 echo "-- verify ok $(date -u '+%H:%M:%S'), handover"
 pkill -f status.py 2>/dev/null || true
 sleep 1
@@ -47,6 +42,6 @@ export XDG_STATE_HOME=/data/state XDG_CONFIG_HOME=/data/config HOME=/data/home
 export STRATA_IN_DOCKER=1 PYTHONUNBUFFERED=1
 export PORT=8080 MODEL_PATH=/data/gguf API_KEY="$ENGINE_LAB_API_KEY"
 exec /opt/strata/entrypoint.sh run
-echo "=== v6 exited unexpectedly rc=$?"
+echo "=== v7 exited unexpectedly rc=$?"
 tail -f /dev/null
 } >> /data/lab.log 2>&1

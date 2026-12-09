@@ -29,7 +29,7 @@ jobs:
             test -x /opt/strata/components/engine/strata-engine/strata-poly
             test -s /opt/strata/components/engine/strata-engine/engine-component.json
             ls /opt/strata/components/engine/strata-engine/ | grep -q libcublasLt.so.13
-            grep -q "hf-mirror.com" /lab/boot-v6.sh
+            grep -q "single stream" /lab/boot-v6.sh
             grep -q "MODEL_PATH=/data/gguf" /lab/boot-v6.sh
             bash -n /lab/boot-v6.sh && bash -n /lab/run.sh
             grep -q "ENGINE_LAB_API_KEY" /lab/boot-v6.sh
