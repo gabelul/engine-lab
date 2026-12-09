@@ -31,7 +31,7 @@ jobs:
             ls /opt/strata/components/engine/strata-engine/ | grep -q libcublasLt.so.13
             grep -q "hf-mirror.com" /lab/boot-poly-v5.sh
             grep -q "MODEL_PATH=/data/gguf" /lab/boot-poly-v5.sh
-            bash -n /lab/boot-poly.sh && bash -n /lab/run.sh
+            bash -n /lab/boot-poly-v5.sh && bash -n /lab/run.sh
             grep -q "ENGINE_LAB_API_KEY" /lab/boot-poly-v5.sh
             grep -q "access address --listen ::" /opt/strata/entrypoint.sh
             echo SMOKE-OK'
