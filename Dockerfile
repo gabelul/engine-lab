@@ -42,12 +42,6 @@ RUN echo "deb [trusted=yes] https://developer.download.nvidia.com/compute/cuda/r
       -exec cp -L {} /opt/strata/components/engine/strata-engine/ \; && \
     rm -rf /tmp/debx /tmp/*.deb && ls /opt/strata/components/engine/strata-engine/
 
-# Model weights, sha256-pinned against the upstream HF LFS object (Apache-2.0).
-RUN mkdir -p /models && \
-    curl -fsSL -o /models/Qwen3.6-35B-A3B-UD-Q3_K_M.gguf \
-      "https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-Q3_K_M.gguf" && \
-    echo "1b715841683f960bd9a49f008181bd910ee169b78d4cf465b6fde7f4d929ff99  /models/Qwen3.6-35B-A3B-UD-Q3_K_M.gguf" | sha256sum -c -
-
 COPY lab/ /lab/
 RUN chmod +x /lab/*.sh /opt/strata/entrypoint.sh \
       /opt/strata/components/engine/strata-engine/strata-poly && mkdir -p /data
