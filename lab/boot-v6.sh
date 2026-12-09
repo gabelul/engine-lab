@@ -7,8 +7,8 @@ set -u
 : "${ENGINE_LAB_API_KEY:?ENGINE_LAB_API_KEY env missing — refusing to serve unauthenticated}"
 mkdir -p /data/gguf
 python3 /lab/status.py >>/data/sidecar.log 2>&1 &
-GGUF=/data/gguf/Qwen3.6-35B-A3B-UD-IQ1_M.gguf
-SHA=0dc2488c89d916c5599f7c03a286cd8f37a6a75a02bc13caf41c6bac26d70c9e
+GGUF=/data/gguf/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+SHA=3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597
 {
 echo "=== v7 boot $(date -u '+%H:%M:%S')"
 nvidia-smi 2>&1 | head -12
@@ -24,7 +24,7 @@ for EP in https://hf-mirror.com https://huggingface.co; do
   echo "-- trying $EP $(date -u '+%H:%M:%S')"
   curl -fL -C - --retry 10 --retry-delay 4 --retry-all-errors --connect-timeout 20 \
     --speed-limit 10240 --speed-time 90 \
-    -o "$GGUF" "$EP/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-IQ1_M.gguf" \
+    -o "$GGUF" "$EP/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf" \
     2>&1 | tail -1
   echo "$SHA  $GGUF" | sha256sum -c - >/dev/null 2>&1 && break
 done
