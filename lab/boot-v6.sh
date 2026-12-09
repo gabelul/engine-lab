@@ -10,7 +10,7 @@ python3 /lab/status.py >>/data/sidecar.log 2>&1 &
 echo "=== v6 boot $(date -u '+%H:%M:%S')"
 nvidia-smi 2>&1 | head -12
 echo "---RAM---"; free -m | head -2
-echo "---DISK---"; df -m / /data | head -4
+echo "---DISK---"; df -m / /data /tmp; echo ---FS-STAT---; stat -f /data; echo ---WRITE-TEST---; dd if=/dev/zero of=/data/wtest bs=1M count=200 2>&1 | tail -1; rm -f /data/wtest| head -4
 URL=https://hf-mirror.com/unsloth/Qwen3.6-35B-A3B-GGUF/resolve/main/Qwen3.6-35B-A3B-UD-Q3_K_M.gguf
 SIZE=16600710112
 N=16
